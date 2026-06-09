@@ -1,0 +1,16 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+
+# Packaging / build artifacts
+*.egg-info/
+build/
+dist/
+
+# Local virtualenvs. (codesync's own venv lives at $HOME/.codesync, outside the repo.)
+.venv/
+venv/
+
+# Editor / OS cruft
+.DS_Store
+*.swp

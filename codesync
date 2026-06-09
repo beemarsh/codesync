@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""codesync — entry point.
+
+Re-execs under the project venv ($HOME/.codesync/env, created by setup.sh), then
+dispatches to the codesync_core package. Kept deliberately thin; all logic
+lives in codesync_core/{config,rsync,cli}.py.
+"""
+import os
+import sys
+
+VENV_DIR = os.path.join(os.path.expanduser("~"), ".codesync", "env")
+SCRIPT = os.path.realpath(__file__)
+
+# Run inside the venv, never the system Python. When invoked directly we re-exec
+# under the venv interpreter; if it's missing, point the user at setup.sh.
+if (__name__ == "__main__"
+        and os.path.realpath(sys.prefix) != os.path.realpath(VENV_DIR)
+        and os.environ.get("_CODESYNC_BOOTSTRAPPED") != "1"):
+    venv_py = os.path.join(VENV_DIR, "bin", "python3")
+    if os.path.exists(venv_py):
+        os.environ["_CODESYNC_BOOTSTRAPPED"] = "1"   # guard against exec loops
+        os.execv(venv_py, [venv_py, SCRIPT, *sys.argv[1:]])
+    sys.exit(f"codesync: error: venv not found at {VENV_DIR} — run ./setup.sh first")
+
+# In the venv now. Make the codesync_core package importable regardless of how we
+# were invoked (e.g. via a PATH symlink), then hand off to the CLI.
+sys.path.insert(0, os.path.dirname(SCRIPT))
+try:
+    from codesync_core.cli import main
+except ModuleNotFoundError as exc:
+    if exc.name in ("yaml", "_yaml"):
+        sys.exit("codesync: error: PyYAML missing from the venv — run ./setup.sh")
+    raise
+
+if __name__ == "__main__":
+    main()
